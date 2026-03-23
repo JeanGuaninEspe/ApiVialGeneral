@@ -1,0 +1,130 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+model Usuario {
+  id           String             @id @default("newid()")
+  nombre       String
+  correo       String             @unique
+  username     String             @unique
+  passwordHash String
+  rol          String             @default("USUARIO")
+  activo               Boolean            @default(true)
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  ultimoLogin          DateTime?
+  creadoEn             DateTime           @default(now())
+  acciones     Auditoria[]
+  documentos   Documento[]        @relation("DocumentosPropietario")
+  permisos     PermisoDocumento[]
+}
+
+model Carpeta {
+  id         String      @id @default("newid()")
+  nombre     String
+  padreId    String?
+  creadoEn   DateTime    @default(now())
+  padre      Carpeta?    @relation("JerarquiaCarpetas", fields: [padreId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  hijos      Carpeta[]   @relation("JerarquiaCarpetas")
+  documentos Documento[]
+}
+
+model Documento {
+  id            String              @id @default("newid()")
+  titulo        String
+  descripcion   String?             @db.NVarChar(Max)
+  estado        String              @default("BORRADOR")
+  carpetaId     String?
+  propietarioId String
+  creadoEn      DateTime            @default(now())
+  actualizadoEn DateTime            @updatedAt
+  carpeta       Carpeta?            @relation(fields: [carpetaId], references: [id])
+  propietario   Usuario             @relation("DocumentosPropietario", fields: [propietarioId], references: [id])
+  metadatos     MetadatoDocumento[]
+  permisos      PermisoDocumento[]
+  versiones     VersionDocumento[]
+}
+
+model VersionDocumento {
+  id            String    @id @default("newid()")
+  documentoId   String
+  nombreArchivo String
+  rutaArchivo   String    @db.NVarChar(Max)
+  tipoMime      String
+  tamano        Int
+  version       Int
+  creadoEn      DateTime  @default(now())
+  documento     Documento @relation(fields: [documentoId], references: [id])
+}
+
+model PermisoDocumento {
+  id          String    @id @default("newid()")
+  documentoId String
+  usuarioId   String
+  permiso     String
+  documento   Documento @relation(fields: [documentoId], references: [id])
+  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onUpdate: NoAction)
+
+  @@unique([documentoId, usuarioId])
+}
+
+model MetadatoDocumento {
+  id          String    @id @default("newid()")
+  documentoId String
+  clave       String
+  valor       String    @db.NVarChar(Max)
+  documento   Documento @relation(fields: [documentoId], references: [id])
+
+  @@unique([documentoId, clave])
+}
+
+model Auditoria {
+  id        String   @id @default("newid()")
+  accion    String
+  entidad   String
+  entidadId String
+  usuarioId String
+  creadoEn  DateTime @default(now())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+}
+
+model Descuentos_RFID {
+  APELLIDOS_Y_NOMBRES                       String    @db.NVarChar(50)
+  C_DULA_O_RUC                              String    @map("CÉDULA_O_RUC") @db.NVarChar(50)
+  PLACA                                     String    @db.NVarChar(50)
+  DOCUMENTO_INGRESO                         String?   @db.NVarChar(50)
+  FECHA                                     DateTime?
+  ASUNTO                                    String    @db.NVarChar(50)
+  PEAJE                                     String    @db.NVarChar(50)
+  AUTORIZACION                              String    @db.NVarChar(50)
+  OFICIO_AUTORIZACI_N_NEGACI_N              String    @map("OFICIO_AUTORIZACIÓN_NEGACIÓN") @db.NVarChar(50)
+  FECHA_AUTORIZACI_N_NEGACI_N               DateTime  @map("FECHA_AUTORIZACIÓN_NEGACIÓN")
+  VIGENCIA                                  DateTime
+  OBSERVACION                               String?   @db.NVarChar(200)
+  FECHA_ACTIVACION_SIRYC                    DateTime?
+  FECHA_VENCIMIENTO_REAL                    DateTime
+  ULTIMA_PASADA_CON_DESCUENTO_NO_AUTORIZADO String?   @db.NVarChar(1)
+  ID                                        Int       @id(map: "PK_DESCUENTOS_2026") @default(autoincrement())
+  CORREO                                    String?   @db.VarChar(150)
+  TELEFONO                                  String?   @db.VarChar(50)
+  ACTIVO                                    Boolean?
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model Contactos_RFID {
+  APELLIDOS_Y_NOMBRES_CSV String  @db.NVarChar(50)
+  NOMBRES_EN_EXCEL        String  @db.NVarChar(50)
+  C_DULA_RUC              BigInt  @map("CÉDULA_RUC")
+  PLACA                   String  @db.NVarChar(50)
+  TEL_FONO                String? @map("TELÉFONO") @db.NVarChar(50)
+  CORREO_ELECTR_NICO      String? @map("CORREO_ELECTRÓNICO") @db.NVarChar(50)
+  COINCIDENCIA_POR        String  @db.NVarChar(50)
+
+  @@ignore
+}
